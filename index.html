@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="واژگان من" />
+  <meta name="theme-color" content="#F2F2F7" />
+  <title>واژگان من</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Vazirmatn (Persian) & Inter (English) Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700&family=Vazirmatn:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      --ios-bg: #F2F2F7;
+      --ios-card: #FFFFFF;
+      --ios-blue: #007AFF;
+      --ios-green: #34C759;
+      --ios-orange: #FF9500;
+      --ios-red: #FF3B30;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--ios-bg);
+      color: #1C1C1E;
+      font-family: 'Vazirmatn', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      overscroll-behavior-y: none;
+      overflow-x: hidden;
+    }
+
+    .font-en {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      direction: ltr;
+      unicode-bidi: embed;
+    }
+
+    /* Safe Area Insets for iPhone Notch & Home Indicator */
+    .safe-top {
+      padding-top: max(14px, env(safe-area-inset-top));
+    }
+    .safe-bottom-bar {
+      padding-bottom: max(10px, env(safe-area-inset-bottom));
+    }
+    .main-bottom-space {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+
+    /* Smooth 3D Flashcard Flip */
+    .card-scene {
+      perspective: 1200px;
+    }
+    .card-inner {
+      position: relative;
+      width: 100%;
+      min-height: 310px;
+      transform-style: preserve-3d;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      background: var(--ios-card);
+      border-radius: 26px;
+      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+    .card-back {
+      transform: rotateY(180deg);
+    }
+
+    /* Subtle iOS press feedback */
+    .ios-press:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- ==================== TAB 1: REVIEW (مرور) ==================== -->
+  <section id="tabReview" class="flex-1 flex flex-col w-full max-w-md mx-auto px-4 safe-top main-bottom-space">
+    <!-- Top Header Row -->
+    <div class="flex items-center justify-between pt-1 pb-3">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight text-[#1C1C1E]">مرور</h1>
+        <p id="progressCounter" class="text-xs text-[#8E8E93] mt-0.5">۰ از ۰ کلمه</p>
+      </div>
+      <button
+        id="randomBtn"
+        type="button"
+        class="ios-press inline-flex items-center gap-1.5 px-3 py-2 rounded-full bg-white text-[#007AFF] text-xs font-semibold shadow-sm border border-black/5"
+        aria-label="کلمه تصادفی"
+      >
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="16 3 21 3 21 8"></polyline>
+          <line x1="4" y1="20" x2="21" y2="3"></line>
+          <polyline points="21 16 21 21 16 21"></polyline>
+          <line x1="15" y1="15" x2="21" y2="21"></line>
+          <line x1="4" y1="4" x2="9" y2="9"></line>
+        </svg>
+        <span>کلمه تصادفی</span>
+      </button>
+    </div>
+
+    <!-- iOS Segmented Filter Pill -->
+    <div class="bg-[#E5E5EA] p-1 rounded-xl grid grid-cols-2 gap-1 mb-5">
+      <button
+        id="filterAllBtn"
+        type="button"
+        class="py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-[#1C1C1E] shadow-sm"
+      >
+        همه کلمات
+      </button>
+      <button
+        id="filterReviewBtn"
+        type="button"
+        class="py-1.5 rounded-lg text-xs font-medium transition-all text-[#636366]"
+      >
+        نیاز به مرور
+      </button>
+    </div>
+
+    <!-- Empty State -->
+    <div id="emptyReviewState" class="hidden flex-1 flex flex-col items-center justify-center text-center bg-white rounded-[26px] p-8 shadow-sm my-2">
+      <div class="w-14 h-14 rounded-full bg-[#34C759]/12 text-[#34C759] flex items-center justify-center mb-4">
+        <svg class="w-7 h-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+      </div>
+      <h2 id="emptyTitle" class="text-base font-bold text-[#1C1C1E]">همه کلمات مرور شدند!</h2>
+      <p id="emptySubtitle" class="text-xs text-[#8E8E93] mt-1.5 leading-relaxed">
+        کلمه‌ای در صف «نیاز به مرور» باقی نمانده است.
+      </p>
+      <button
+        id="emptyActionBtn"
+        type="button"
+        class="ios-press mt-5 px-5 py-2.5 rounded-xl bg-[#007AFF] text-white text-xs font-semibold"
+      >
+        نمایش همه کلمات
+      </button>
+    </div>
+
+    <!-- Centered Tappable Flashcard -->
+    <div id="reviewCardArea" class="flex-1 flex flex-col justify-center">
+      <div class="card-scene w-full">
+        <div id="flashcardInner" class="card-inner cursor-pointer" role="button" tabindex="0" aria-label="برگرداندن کارت">
+          <!-- FRONT: English Word -->
+          <div class="card-face p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span id="frontMasteredBadge" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#34C759]/12 text-[#248A3D] text-[11px] font-semibold">
+                ✓ بلدم
+              </span>
+              <span class="mr-auto"></span>
+              <button
+                id="speakWordBtn"
+                type="button"
+                class="ios-press w-11 h-11 rounded-full bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"
+                aria-label="تلفظ کلمه"
+              >
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+              </button>
+            </div>
+
+            <div class="my-auto py-4 text-center">
+              <h2 id="cardWord" class="font-en text-3xl font-bold text-[#1C1C1E] tracking-tight break-words leading-snug">
+                —
+              </h2>
+            </div>
+
+            <p class="text-center text-xs text-[#8E8E93]">
+              برای دیدن معنی ضربه بزنید
+            </p>
+          </div>
+
+          <!-- BACK: Persian Meaning & Optional Example -->
+          <div class="card-face card-back p-6 flex flex-col justify-between">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-[#8E8E93]">معنی فارسی</span>
+              <span id="backWordLabel" class="font-en text-xs font-semibold text-[#007AFF] truncate max-w-[60%]"></span>
+            </div>
+
+            <div class="my-auto py-3 space-y-4 text-center">
+              <p id="cardMeaning" class="text-2xl font-bold text-[#1C1C1E] leading-relaxed">
+                —
+              </p>
+
+              <div id="exampleBox" class="hidden rounded-2xl bg-[#F2F2F7] p-3.5 text-left">
+                <div class="flex items-start justify-between gap-2">
+                  <p id="cardExample" class="font-en text-sm text-[#3A3A3C] leading-relaxed flex-1"></p>
+                  <button
+                    id="speakExampleBtn"
+                    type="button"
+                    class="ios-press shrink-0 w-9 h-9 rounded-full bg-white text-[#007AFF] flex items-center justify-center shadow-sm"
+                    aria-label="تلفظ جمله مثال"
+                  >
+                    <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <p class="text-center text-xs text-[#8E8E93]">
+              برای بازگشت ضربه بزنید
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Large Thumb-Friendly Action Buttons -->
+      <div class="grid grid-cols-2 gap-3 mt-5">
+        <button
+          id="knowBtn"
+          type="button"
+          class="ios-press py-4 rounded-2xl bg-[#34C759] text-white text-base font-bold shadow-sm flex items-center justify-center gap-1.5"
+        >
+          <span>بلدم</span>
+          <span>✓</span>
+        </button>
+        <button
+          id="reviewAgainBtn"
+          type="button"
+          class="ios-press py-4 rounded-2xl bg-[#FF9500] text-white text-base font-bold shadow-sm flex items-center justify-center gap-1.5"
+        >
+          <span>بعداً دوباره</span>
+          <span>↻</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: MY WORDS (کلمات من) ==================== -->
+  <section id="tabWords" class="hidden flex-1 flex flex-col w-full max-w-md mx-auto px-4 safe-top main-bottom-space">
+    <div class="pt-1 pb-3 flex items-baseline justify-between">
+      <h1 class="text-xl font-bold tracking-tight text-[#1C1C1E]">کلمات من</h1>
+      <span id="totalWordsBadge" class="text-xs text-[#8E8E93]">۰ کلمه</span>
+    </div>
+
+    <!-- Quick-Add Card -->
+    <form id="addWordForm" class="bg-white rounded-2xl p-4 shadow-sm space-y-3 mb-5">
+      <div>
+        <label for="wordInput" class="block text-xs font-medium text-[#636366] mb-1">کلمه یا اصطلاح انگلیسی</label>
+        <input
+          id="wordInput"
+          type="text"
+          required
+          dir="ltr"
+          autocomplete="off"
+          placeholder="e.g. take into account"
+          class="font-en w-full px-3.5 py-2.5 rounded-xl bg-[#F2F2F7] text-sm text-[#1C1C1E] placeholder:text-[#AEAEB2] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+        />
+      </div>
+
+      <div>
+        <label for="meaningInput" class="block text-xs font-medium text-[#636366] mb-1">معنی فارسی</label>
+        <input
+          id="meaningInput"
+          type="text"
+          required
+          dir="rtl"
+          autocomplete="off"
+          placeholder="مثلاً: در نظر گرفتن، لحاظ کردن"
+          class="w-full px-3.5 py-2.5 rounded-xl bg-[#F2F2F7] text-sm text-[#1C1C1E] placeholder:text-[#AEAEB2] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+        />
+      </div>
+
+      <div>
+        <label for="exampleInput" class="block text-xs font-medium text-[#636366] mb-1">جمله مثال (اختیاری)</label>
+        <input
+          id="exampleInput"
+          type="text"
+          dir="ltr"
+          autocomplete="off"
+          placeholder="e.g. We should take this into account."
+          class="font-en w-full px-3.5 py-2.5 rounded-xl bg-[#F2F2F7] text-sm text-[#1C1C1E] placeholder:text-[#AEAEB2] focus:outline-none focus:ring-2 focus:ring-[#007AFF]/40"
+        />
+      </div>
+
+      <button
+        type="submit"
+        class="ios-press w-full py-3 rounded-xl bg-[#007AFF] text-white text-sm font-bold shadow-sm"
+      >
+        افزودن کلمه
+      </button>
+    </form>
+
+    <!-- Saved Words List -->
+    <div id="wordsList" class="space-y-2.5"></div>
+
+    <!-- Subtle JSON Backup Links -->
+    <div class="mt-8 mb-2 flex items-center justify-center gap-5 text-xs text-[#8E8E93]">
+      <button id="exportBtn" type="button" class="hover:text-[#007AFF] transition">
+        دانلود بکاپ (JSON)
+      </button>
+      <span class="text-[#D1D1D6]">•</span>
+      <label class="hover:text-[#007AFF] transition cursor-pointer">
+        بازیابی بکاپ (JSON)
+        <input id="importInput" type="file" accept="application/json,.json" class="hidden" />
+      </label>
+    </div>
+  </section>
+
+  <!-- ==================== FIXED iOS BOTTOM TAB BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/85 backdrop-blur-xl border-t border-black/10 safe-bottom-bar" aria-label="ناوبری اصلی">
+    <div class="max-w-md mx-auto grid grid-cols-2 pt-2 px-4">
+      <button
+        id="navReviewBtn"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 py-1 text-[#007AFF]"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="14" rx="3"></rect>
+          <path d="M7 20h10"></path>
+        </svg>
+        <span class="text-[11px] font-semibold">مرور</span>
+      </button>
+
+      <button
+        id="navWordsBtn"
+        type="button"
+        class="flex flex-col items-center justify-center gap-1 py-1 text-[#8E8E93]"
+      >
+        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="8" y1="6" x2="21" y2="6"></line>
+          <line x1="8" y1="12" x2="21" y2="12"></line>
+          <line x1="8" y1="18" x2="21" y2="18"></line>
+          <circle cx="4" cy="6" r="1"></circle>
+          <circle cx="4" cy="12" r="1"></circle>
+          <circle cx="4" cy="18" r="1"></circle>
+        </svg>
+        <span class="text-[11px] font-medium">کلمات من</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Subtle iOS Toast Notification -->
+  <div
+    id="toast"
+    class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2.5 rounded-full bg-[#1C1C1E]/90 text-white text-xs font-medium shadow-lg backdrop-blur-md transition-opacity"
+  ></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'ios_simple_vocab_v1';
+
+      // 5 practical sample IELTS/class vocabulary words
+      const DEFAULT_WORDS = [
+        {
+          id: 'w-1',
+          word: 'take into account',
+          meaning: 'در نظر گرفتن، لحاظ کردن',
+          example: 'You should take the context into account when learning new words.',
+          mastered: false
+        },
+        {
+          id: 'w-2',
+          word: 'consistency',
+          meaning: 'تداوم، پیوستگی',
+          example: 'Daily consistency matters more than studying for hours once a week.',
+          mastered: false
+        },
+        {
+          id: 'w-3',
+          word: 'undergo',
+          meaning: 'پشت سر گذاشتن، متحمل شدن',
+          example: 'The city has undergone major changes over the past decade.',
+          mastered: false
+        },
+        {
+          id: 'w-4',
+          word: 'bring up',
+          meaning: 'مطرح کردن (موضوعی)',
+          example: 'She brought up an important grammar point during the class.',
+          mastered: false
+        },
+        {
+          id: 'w-5',
+          word: 'crucial',
+          meaning: 'حیاتی، بسیار مهم',
+          example: 'Learning past participles is crucial for mastering English tenses.',
+          mastered: false
+        }
+      ];
+
+      let words = [];
+      let activeTab = 'review'; // 'review' | 'words'
+      let filterMode = 'all';   // 'all' | 'unmastered'
+      let currentIndex = 0;
+      let isFlipped = false;
+
+      const $ = (id) => document.getElementById(id);
+
+      // Convert Western digits to Persian digits
+      function toFaDigits(num) {
+        return String(num).replace(/\d/g, (d) => '۰۱۲۳۴۵۶۷۸۹'[d]);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function showToast(msg) {
+        const toast = $('toast');
+        toast.textContent = msg;
+        toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          toast.classList.add('hidden');
+        }, 2000);
+      }
+
+      function loadWords() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw === null) {
+            words = DEFAULT_WORDS.map((w) => ({ ...w }));
+            saveWords();
+          } else {
+            const parsed = JSON.parse(raw);
+            words = Array.isArray(parsed) ? parsed : [];
+          }
+        } catch (err) {
+          words = DEFAULT_WORDS.map((w) => ({ ...w }));
+        }
+      }
+
+      function saveWords() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(words));
+        } catch (err) {
+          showToast('خطا در ذخیره اطلاعات');
+        }
+      }
+
+      function getQueue() {
+        if (filterMode === 'unmastered') {
+          return words.filter((w) => !w.mastered);
+        }
+        return words;
+      }
+
+      function speakText(text) {
+        if (!text || !('speechSynthesis' in window)) {
+          showToast('تلفظ صوتی در این مرورگر پشتیبانی نمی‌شود');
+          return;
+        }
+        try {
+          window.speechSynthesis.cancel();
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = 'en-US';
+          utterance.rate = 0.92;
+          window.speechSynthesis.speak(utterance);
+        } catch (err) {
+          showToast('خطا در پخش تلفظ');
+        }
+      }
+
+      function setFlipped(val) {
+        isFlipped = val;
+        $('flashcardInner').classList.toggle('is-flipped', isFlipped);
+      }
+
+      // Render Review Tab
+      function renderReview() {
+        const queue = getQueue();
+
+        // Update filter pill styles
+        const activePill = 'py-1.5 rounded-lg text-xs font-semibold transition-all bg-white text-[#1C1C1E] shadow-sm';
+        const inactivePill = 'py-1.5 rounded-lg text-xs font-medium transition-all text-[#636366]';
+        $('filterAllBtn').className = filterMode === 'all' ? activePill : inactivePill;
+        $('filterReviewBtn').className = filterMode === 'unmastered' ? activePill : inactivePill;
+
+        if (queue.length === 0) {
+          $('reviewCardArea').classList.add('hidden');
+          $('emptyReviewState').classList.remove('hidden');
+          $('progressCounter').textContent = '۰ از ۰ کلمه';
+
+          if (words.length === 0) {
+            $('emptyTitle').textContent = 'هنوز کلمه‌ای ندارید';
+            $('emptySubtitle').textContent = 'از تب «کلمات من» اولین کلمه کلاس را اضافه کنید.';
+            $('emptyActionBtn').textContent = 'رفتن به کلمات من';
+          } else {
+            $('emptyTitle').textContent = 'همه کلمات مرور شدند!';
+            $('emptySubtitle').textContent = 'کلمه‌ای در صف «نیاز به مرور» باقی نمانده است.';
+            $('emptyActionBtn').textContent = 'نمایش همه کلمات';
+          }
+          return;
+        }
+
+        $('reviewCardArea').classList.remove('hidden');
+        $('emptyReviewState').classList.add('hidden');
+
+        if (currentIndex >= queue.length) currentIndex = 0;
+        if (currentIndex < 0) currentIndex = queue.length - 1;
+
+        const current = queue[currentIndex];
+        $('progressCounter').textContent = `${toFaDigits(currentIndex + 1)} از ${toFaDigits(queue.length)} کلمه`;
+
+        $('cardWord').textContent = current.word;
+        $('backWordLabel').textContent = current.word;
+        $('cardMeaning').textContent = current.meaning;
+        $('frontMasteredBadge').classList.toggle('hidden', !current.mastered);
+
+        if (current.example && current.example.trim()) {
+          $('exampleBox').classList.remove('hidden');
+          $('cardExample').textContent = current.example;
+        } else {
+          $('exampleBox').classList.add('hidden');
+        }
+      }
+
+      // Render My Words Tab
+      function renderWordsList() {
+        $('totalWordsBadge').textContent = `${toFaDigits(words.length)} کلمه`;
+        const container = $('wordsList');
+
+        if (words.length === 0) {
+          container.innerHTML = `
+            <div class="bg-white rounded-2xl p-6 text-center text-xs text-[#8E8E93] shadow-sm">
+              لیست کلمات خالی است. از فرم بالا کلمه جدید اضافه کنید.
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = words.map((item) => `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm flex items-center justify-between gap-3">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="font-en text-sm font-bold text-[#1C1C1E] truncate">${escapeHtml(item.word)}</span>
+                ${item.mastered ? '<span class="px-2 py-0.5 rounded-full bg-[#34C759]/12 text-[#248A3D] text-[10px] font-semibold">بلدم ✓</span>' : ''}
+              </div>
+              <p class="text-xs text-[#636366] mt-0.5 truncate">${escapeHtml(item.meaning)}</p>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-action="speak"
+                data-id="${escapeHtml(item.id)}"
+                class="ios-press w-9 h-9 rounded-full bg-[#007AFF]/10 text-[#007AFF] flex items-center justify-center"
+                aria-label="تلفظ"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                </svg>
+              </button>
+              <button
+                type="button"
+                data-action="delete"
+                data-id="${escapeHtml(item.id)}"
+                class="ios-press w-9 h-9 rounded-full bg-[#FF3B30]/10 text-[#FF3B30] flex items-center justify-center"
+                aria-label="حذف"
+              >
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="3 6 5 6 21 6"></polyline>
+                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                  <path d="M10 11v6"></path>
+                  <path d="M14 11v6"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function switchTab(tab) {
+        activeTab = tab;
+        const isReview = tab === 'review';
+
+        $('tabReview').classList.toggle('hidden', !isReview);
+        $('tabWords').classList.toggle('hidden', isReview);
+
+        $('navReviewBtn').className = `flex flex-col items-center justify-center gap-1 py-1 ${isReview ? 'text-[#007AFF]' : 'text-[#8E8E93]'}`;
+        $('navWordsBtn').className = `flex flex-col items-center justify-center gap-1 py-1 ${!isReview ? 'text-[#007AFF]' : 'text-[#8E8E93]'}`;
+
+        if (isReview) {
+          setFlipped(false);
+          renderReview();
+        } else {
+          renderWordsList();
+        }
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+
+      // Bind Events
+      function bindEvents() {
+        // Bottom Nav
+        $('navReviewBtn').addEventListener('click', () => switchTab('review'));
+        $('navWordsBtn').addEventListener('click', () => switchTab('words'));
+
+        // Filter Pills
+        $('filterAllBtn').addEventListener('click', () => {
+          filterMode = 'all';
+          currentIndex = 0;
+          setFlipped(false);
+          renderReview();
+        });
+        $('filterReviewBtn').addEventListener('click', () => {
+          filterMode = 'unmastered';
+          currentIndex = 0;
+          setFlipped(false);
+          renderReview();
+        });
+
+        // Empty State Action
+        $('emptyActionBtn').addEventListener('click', () => {
+          if (words.length === 0) {
+            switchTab('words');
+          } else {
+            filterMode = 'all';
+            currentIndex = 0;
+            renderReview();
+          }
+        });
+
+        // Card Flip
+        $('flashcardInner').addEventListener('click', () => setFlipped(!isFlipped));
+        $('flashcardInner').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setFlipped(!isFlipped);
+          }
+        });
+
+        // Speaker Buttons
+        $('speakWordBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const queue = getQueue();
+          if (queue[currentIndex]) speakText(queue[currentIndex].word);
+        });
+        $('speakExampleBtn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          const queue = getQueue();
+          if (queue[currentIndex] && queue[currentIndex].example) {
+            speakText(queue[currentIndex].example);
+          }
+        });
+
+        // Random Button
+        $('randomBtn').addEventListener('click', () => {
+          const queue = getQueue();
+          if (queue.length <= 1) return;
+          let next = currentIndex;
+          while (next === currentIndex) {
+            next = Math.floor(Math.random() * queue.length);
+          }
+          currentIndex = next;
+          setFlipped(false);
+          renderReview();
+        });
+
+        // Action: "بلدم ✓"
+        $('knowBtn').addEventListener('click', () => {
+          const queue = getQueue();
+          const current = queue[currentIndex];
+          if (!current) return;
+
+          current.mastered = true;
+          saveWords();
+          setFlipped(false);
+
+          if (filterMode === 'all') {
+            currentIndex = (currentIndex + 1) % queue.length;
+          }
+          renderReview();
+        });
+
+        // Action: "بعداً دوباره ↻"
+        $('reviewAgainBtn').addEventListener('click', () => {
+          const queue = getQueue();
+          const current = queue[currentIndex];
+          if (!current) return;
+
+          current.mastered = false;
+          saveWords();
+          setFlipped(false);
+
+          const updatedQueue = getQueue();
+          if (updatedQueue.length > 0) {
+            currentIndex = (currentIndex + 1) % updatedQueue.length;
+          }
+          renderReview();
+        });
+
+        // Quick-Add Form
+        $('addWordForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const word = $('wordInput').value.trim();
+          const meaning = $('meaningInput').value.trim();
+          const example = $('exampleInput').value.trim();
+
+          if (!word || !meaning) return;
+
+          words.unshift({
+            id: `w-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+            word,
+            meaning,
+            example,
+            mastered: false
+          });
+
+          saveWords();
+          $('addWordForm').reset();
+          renderWordsList();
+          showToast('کلمه اضافه شد');
+        });
+
+        // Word List Actions (Speak / Delete)
+        $('wordsList').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const id = btn.dataset.id;
+          const target = words.find((w) => w.id === id);
+          if (!target) return;
+
+          if (btn.dataset.action === 'speak') {
+            speakText(target.word);
+          } else if (btn.dataset.action === 'delete') {
+            words = words.filter((w) => w.id !== id);
+            saveWords();
+            renderWordsList();
+            showToast('کلمه حذف شد');
+          }
+        });
+
+        // Export JSON Backup
+        $('exportBtn').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(words, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'my-vocab-backup.json';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('فایل بکاپ دانلود شد');
+        });
+
+        // Import JSON Backup
+        $('importInput').addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(String(reader.result || '[]'));
+              if (!Array.isArray(parsed)) throw new Error('invalid');
+              const valid = parsed
+                .filter((item) => item && item.word && item.meaning)
+                .map((item, idx) => ({
+                  id: String(item.id || `imp-${Date.now()}-${idx}`),
+                  word: String(item.word).trim(),
+                  meaning: String(item.meaning).trim(),
+                  example: String(item.example || '').trim(),
+                  mastered: Boolean(item.mastered)
+                }));
+              words = valid;
+              currentIndex = 0;
+              saveWords();
+              renderWordsList();
+              showToast(`${toFaDigits(valid.length)} کلمه بازیابی شد`);
+            } catch (err) {
+              showToast('فایل بکاپ معتبر نیست');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+      }
+
+      // Initialize
+      loadWords();
+      bindEvents();
+      renderReview();
+      renderWordsList();
+    })();
+  </script>
+</body>
+</html>
